@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auth.Api - Acceso con Google</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; color: #222; }
+        .card { border: 1px solid #ddd; border-radius: 8px; padding: 20px; background: #fafafa; }
+        button, a.btn { display: inline-block; padding: 10px 16px; background: #1a73e8; color: #fff; text-decoration: none; border: none; border-radius: 6px; cursor: pointer; font-size: 15px; }
+        button.sec { background: #34a853; margin-top: 8px; }
+        textarea { width: 100%; height: 110px; margin-top: 10px; font-family: monospace; font-size: 12px; }
+        pre { background: #eee; padding: 10px; border-radius: 6px; overflow-x: auto; }
+        .error { color: #b00020; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <h2>Sistema Distribuido de Autenticación</h2>
+    <div class="card">
+        <p>Prueba del flujo OpenID Connect con Google:</p>
+        <a class="btn" href="/api/auth/google-login">Ingresar con Google</a>
+        <p id="estado" class="error"></p>
+
+        <div id="resultado" style="display:none; margin-top:16px;">
+            <strong>JWT local emitido por Auth.Api:</strong>
+            <textarea id="jwtBox" readonly></textarea>
+            <button class="sec" onclick="consultarPerfil()">Probar GET /api/usuarios/mi-perfil</button>
+            <pre id="perfilBox"></pre>
+        </div>
+    </div>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const token = params.get("token");
+        const error = params.get("error");
+
+        if (error) {
+            document.getElementById("estado").textContent = "Error: " + error;
+        }
+        if (token) {
+            document.getElementById("resultado").style.display = "block";
+            document.getElementById("jwtBox").value = token;
+        }
+
+        async function consultarPerfil() {
+            const jwt = document.getElementById("jwtBox").value;
+            const res = await fetch("https://localhost:7002/api/usuarios/mi-perfil", {
+                headers: { "Authorization": "Bearer " + jwt }
+            });
+            const data = await res.json();
+            document.getElementById("perfilBox").textContent = JSON.stringify(data, null, 2);
+        }
+    </script>
+</body>
+</html>

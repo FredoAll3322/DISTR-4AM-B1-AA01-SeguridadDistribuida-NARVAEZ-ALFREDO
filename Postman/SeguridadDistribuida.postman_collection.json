@@ -1,0 +1,234 @@
+{
+  "info": {
+    "name": "AA01 - Seguridad Distribuida (Auth, Usuarios, Notificaciones)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Colección de pruebas para los 16 casos mínimos de la actividad AA01."
+  },
+  "item": [
+    {
+      "name": "01. Registrar Cliente válido",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{auth_url}}/api/auth/registro",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombreCompleto\": \"Carlos Mendoza\",\n  \"correo\": \"carlos.mendoza@ejemplo.ec\",\n  \"contrasena\": \"ClaveSegura123!\",\n  \"confirmarContrasena\": \"ClaveSegura123!\",\n  \"telefono\": \"0991234567\",\n  \"ciudad\": \"Quito\",\n  \"direccion\": \"Av. 6 de Diciembre\"\n}"
+        }
+      }
+    },
+    {
+      "name": "02. Registro con correo duplicado o datos inválidos",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{auth_url}}/api/auth/registro",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombreCompleto\": \"Carlos Mendoza\",\n  \"correo\": \"carlos.mendoza@ejemplo.ec\",\n  \"contrasena\": \"ClaveSegura123!\",\n  \"confirmarContrasena\": \"ClaveSegura123!\"\n}"
+        }
+      }
+    },
+    {
+      "name": "03a. Login local correcto (Cliente)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "var json = pm.response.json();",
+              "if (json.token) { pm.environment.set('jwt_cliente', json.token); }",
+              "if (json.usuarioId) { pm.environment.set('cliente_id', json.usuarioId); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{auth_url}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"carlos.mendoza@ejemplo.ec\",\n  \"contrasena\": \"ClaveSegura123!\"\n}"
+        }
+      }
+    },
+    {
+      "name": "03b. Login local erróneo (probar 3 veces para bloqueo)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{auth_url}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"carlos.mendoza@ejemplo.ec\",\n  \"contrasena\": \"ClaveIncorrecta1!\"\n}"
+        }
+      }
+    },
+    {
+      "name": "03c. Login Administrador inicial",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "var json = pm.response.json();",
+              "if (json.token) { pm.environment.set('jwt_admin', json.token); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{auth_url}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"admin@comercialtech.ec\",\n  \"contrasena\": \"{{admin_password}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "04. Consultar perfil sin token (401)",
+      "request": {
+        "method": "GET",
+        "url": "{{usuarios_url}}/api/usuarios/mi-perfil"
+      }
+    },
+    {
+      "name": "04b. Consultar perfil propio con JWT válido (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{jwt_cliente}}" }],
+        "url": "{{usuarios_url}}/api/usuarios/mi-perfil"
+      }
+    },
+    {
+      "name": "05. Cliente consulta ruta administrativa (403)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{jwt_cliente}}" }],
+        "url": "{{auth_url}}/api/admin/usuarios"
+      }
+    },
+    {
+      "name": "06a. Administrador lista usuarios (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{jwt_admin}}" }],
+        "url": "{{auth_url}}/api/admin/usuarios"
+      }
+    },
+    {
+      "name": "06b. Administrador cambia rol de usuario",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{jwt_admin}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{auth_url}}/api/admin/usuarios/{{cliente_id}}/rol",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rol\": \"Administrador\"\n}"
+        }
+      }
+    },
+    {
+      "name": "06c. Administrador deshabilita/habilita cuenta",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{jwt_admin}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{auth_url}}/api/admin/usuarios/{{cliente_id}}/estado",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"activo\": false\n}"
+        }
+      }
+    },
+    {
+      "name": "08. Rechazar ID token de Google inválido (401)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{auth_url}}/api/auth/google-token",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"idToken\": \"token.google.invalido\"\n}"
+        }
+      }
+    },
+    {
+      "name": "09. Solicitar recuperación por correo real",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{auth_url}}/api/auth/olvide-contrasena",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"carlos.mendoza@ejemplo.ec\"\n}"
+        }
+      }
+    },
+    {
+      "name": "10 / 11. Restablecer contraseña con token",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{auth_url}}/api/auth/restablecer-contrasena",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"carlos.mendoza@ejemplo.ec\",\n  \"token\": \"PEGAR_TOKEN_DEL_CORREO_O_PROBAR_INVALIDO\",\n  \"nuevaContrasena\": \"NuevaClave123!\",\n  \"confirmarContrasena\": \"NuevaClave123!\"\n}"
+        }
+      }
+    },
+    {
+      "name": "14. Simular latencia superior al Timeout en Notificaciones.Api",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-Internal-Api-Key", "value": "{{internal_api_key}}" },
+          { "key": "X-Simular-Demora-Ms", "value": "7000" }
+        ],
+        "url": "{{notificaciones_url}}/api/notificaciones/enviar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"destinatario\": \"carlos.mendoza@ejemplo.ec\",\n  \"asunto\": \"Prueba Timeout\",\n  \"cuerpoHtml\": \"<p>Prueba</p>\"\n}"
+        }
+      }
+    },
+    {
+      "name": "15. Consumir Notificaciones.Api sin autorización (401)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{notificaciones_url}}/api/notificaciones/enviar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"destinatario\": \"carlos.mendoza@ejemplo.ec\",\n  \"asunto\": \"Intento no autorizado\",\n  \"cuerpoHtml\": \"<p>Hola</p>\"\n}"
+        }
+      }
+    },
+    {
+      "name": "16. Cambiar contraseña con contraseña actual incorrecta (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{jwt_cliente}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{auth_url}}/api/auth/cambiar-contrasena",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"contrasenaActual\": \"ClaveEquivocada123!\",\n  \"nuevaContrasena\": \"OtraClave123!\",\n  \"confirmarContrasena\": \"OtraClave123!\"\n}"
+        }
+      }
+    }
+  ]
+}
