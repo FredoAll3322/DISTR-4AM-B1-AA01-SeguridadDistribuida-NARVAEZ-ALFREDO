@@ -78,6 +78,13 @@ dotnet run --project Auth.Api/Auth.Api.csproj --launch-profile https
 5. Copiar `ClientId` y `ClientSecret` en User Secrets de `Auth.Api`.
 6. Abrir `https://localhost:7001/index.html` y presionar **Ingresar con Google**.
 
+## Configuración de Correo Real (SMTP con Gmail)
+
+1. Ingresar a tu cuenta de Google en **Gestionar tu cuenta de Google > Seguridad**.
+2. Activar la **Verificación en 2 pasos** (requisito de Google para generar claves SMTP).
+3. Entrar a **Contraseñas de aplicaciones**, crear una nueva (ej. `NotificacionesApi`) y copiar la clave de 16 caracteres.
+4. Guardar tu correo y esa clave en User Secrets de `Notificaciones.Api` (`Smtp:Usuario`, `Smtp:Clave` y `Smtp:Remitente`) usando los comandos indicados arriba.
+
 ## Documentación de Flujos Distribuidos
 
 | Flujo | API Iniciadora | API Receptora | Endpoint y Método | DTO / JSON | Respuesta Esperada | Manejo de Errores |
